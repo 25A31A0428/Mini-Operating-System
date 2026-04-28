@@ -1,0 +1,118 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#define MAX_PROCESSES 10
+
+typedef struct {
+    int pid;
+    char name[20];
+    int burst_time;
+    int remaining_time;
+} Process;
+
+Process processes[MAX_PROCESSES];
+int process_count = 0;
+int next_pid = 1;
+
+// Add a new process
+void create_process(char *name, int burst) {
+    if (process_count >= MAX_PROCESSES) {
+        printf("Process limit reached!\n");
+        return;
+    }
+
+    processes[process_count].pid = next_pid++;
+    strcpy(processes[process_count].name, name);
+    processes[process_count].burst_time = burst;
+    processes[process_count].remaining_time = burst;
+
+    process_count++;
+    printf("Process created: PID=%d, Name=%s\n", next_pid - 1, name);
+}
+
+// Display processes
+void list_processes() {
+    printf("\nPID\tName\tRemaining Time\n");
+    for (int i = 0; i < process_count; i++) {
+        printf("%d\t%s\t%d\n",
+               processes[i].pid,
+               processes[i].name,
+               processes[i].remaining_time);
+    }
+}
+
+// Round-robin scheduler
+void run_scheduler() {
+    int time_quantum = 2;
+    int done;
+
+    printf("\nRunning scheduler...\n");
+
+    do {
+        done = 1;
+        for (int i = 0; i < process_count; i++) {
+            if (processes[i].remaining_time > 0) {
+                done = 0;
+                printf("Running PID %d (%s)\n",
+                       processes[i].pid,
+                       processes[i].name);
+
+                if (processes[i].remaining_time > time_quantum) {
+                    processes[i].remaining_time -= time_quantum;
+                } else {
+                    processes[i].remaining_time = 0;
+                    printf("Process %d finished\n", processes[i].pid);
+                }
+            }
+        }
+    } while (!done);
+
+    printf("All processes completed.\n");
+}
+
+// Shell interface
+void shell() {
+    char command[50];
+
+    while (1) {
+        printf("\nMiniOS> ");
+        fgets(command, sizeof(command), stdin);
+
+        if (strncmp(command, "help", 4) == 0) {
+            printf("Commands:\n");
+            printf(" run <name> <time> - create process\n");
+            printf(" ps - list processes\n");
+            printf(" start - run scheduler\n");
+            printf(" exit - quit\n");
+        }
+        else if (strncmp(command, "run", 3) == 0) {
+            char name[20];
+            int time;
+
+            if (sscanf(command, "run %s %d", name, &time) == 2) {
+                create_process(name, time);
+            } else {
+                printf("Usage: run <name> <time>\n");
+            }
+        }
+        else if (strncmp(command, "ps", 2) == 0) {
+            list_processes();
+        }
+        else if (strncmp(command, "start", 5) == 0) {
+            run_scheduler();
+        }
+        else if (strncmp(command, "exit", 4) == 0) {
+            break;
+        }
+        else {
+            printf("Unknown command. Type 'help'\n");
+        }
+    }
+}
+
+int main() {
+    printf("=== Mini Operating System Simulator ===\n");
+    shell();
+    return 0;
+}
